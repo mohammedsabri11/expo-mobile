@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter create:*)",
+      "Bash(ls -la \"C:\\\\Users\\\\A\\\\Desktop\\\\MAham Exhbo\\\\backend\"\" 2>/dev/null || dir \"C:UsersADesktopMAham Exhbobackend\"\")",
+      "Bash(dir \"C:\\\\Users\\\\A\\\\Desktop\\\\MAham Exhbo\\\\backend\")",
+      "Bash(tree:*)",
+      "Bash(wc:*)",
+      "Bash(flutter pub:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(findstr:*)",
+      "Bash(flutter --version:*)",
+      "Bash(flutter build:*)",
+      "Bash(flutter run:*)",
+      "Bash(curl:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)",
+      "Bash(timeout:*)",
+      "Bash(ping:*)",
+      "Bash(flutter devices:*)"
+    ]
+  }
+}

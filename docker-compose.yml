@@ -1,0 +1,215 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database with PostGIS
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: maham_postgres
+    environment:
+      POSTGRES_USER: maham_user
+      POSTGRES_PASSWORD: maham_password_2024
+      POSTGRES_DB: maham_exhbo
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maham_user -d maham_exhbo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maham_network
+
+  # Redis for Caching and Sessions
+  redis:
+    image: redis:7-alpine
+    container_name: maham_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maham_network
+
+  # RabbitMQ for Message Queue
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: maham_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: maham_user
+      RABBITMQ_DEFAULT_PASS: maham_password_2024
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maham_network
+
+  # MinIO for S3-Compatible Storage
+  minio:
+    image: minio/minio:latest
+    container_name: maham_minio
+    environment:
+      MINIO_ROOT_USER: maham_minio_user
+      MINIO_ROOT_PASSWORD: maham_minio_password_2024
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Console
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - maham_network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile
+    container_name: maham_api_gateway
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - LISTING_SERVICE_URL=http://listing-service:3002
+      - BOOKING_SERVICE_URL=http://booking-service:3003
+      - PAYMENT_SERVICE_URL=http://payment-service:3004
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=maham_jwt_secret_key_2024_very_secure
+    ports:
+      - "3000:3000"
+    depends_on:
+      - redis
+      - auth-service
+      - listing-service
+      - booking-service
+      - payment-service
+    networks:
+      - maham_network
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./backend/auth-service
+      dockerfile: Dockerfile
+    container_name: maham_auth_service
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - DATABASE_URL=postgresql://maham_user:maham_password_2024@postgres:5432/maham_exhbo
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=maham_jwt_secret_key_2024_very_secure
+      - JWT_REFRESH_SECRET=maham_jwt_refresh_secret_key_2024
+      - RABBITMQ_URL=amqp://maham_user:maham_password_2024@rabbitmq:5672
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - maham_network
+
+  # Listing Service
+  listing-service:
+    build:
+      context: ./backend/listing-service
+      dockerfile: Dockerfile
+    container_name: maham_listing_service
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - DATABASE_URL=postgresql://maham_user:maham_password_2024@postgres:5432/maham_exhbo
+      - REDIS_URL=redis://redis:6379
+      - MINIO_ENDPOINT=minio
+      - MINIO_PORT=9000
+      - MINIO_ACCESS_KEY=maham_minio_user
+      - MINIO_SECRET_KEY=maham_minio_password_2024
+      - RABBITMQ_URL=amqp://maham_user:maham_password_2024@rabbitmq:5672
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - maham_network
+
+  # Booking Service
+  booking-service:
+    build:
+      context: ./backend/booking-service
+      dockerfile: Dockerfile
+    container_name: maham_booking_service
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - DATABASE_URL=postgresql://maham_user:maham_password_2024@postgres:5432/maham_exhbo
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://maham_user:maham_password_2024@rabbitmq:5672
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - maham_network
+
+  # Payment Service
+  payment-service:
+    build:
+      context: ./backend/payment-service
+      dockerfile: Dockerfile
+    container_name: maham_payment_service
+    environment:
+      - NODE_ENV=development
+      - PORT=3004
+      - DATABASE_URL=postgresql://maham_user:maham_password_2024@postgres:5432/maham_exhbo
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://maham_user:maham_password_2024@rabbitmq:5672
+    ports:
+      - "3004:3004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - maham_network
+
+networks:
+  maham_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:

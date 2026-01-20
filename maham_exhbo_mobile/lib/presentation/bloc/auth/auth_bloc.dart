@@ -80,7 +80,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final token = await StorageService.getToken();
       if (token != null) {
-        final response = await apiService.getProfile();
+        final response = await apiService.getMe();
         if (response.statusCode == 200) {
           emit(AuthAuthenticated(user: response.data['data']));
           return;
@@ -138,6 +138,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onLogoutRequested(AuthLogoutRequested event, Emitter<AuthState> emit) async {
+    try {
+      await apiService.logout();
+    } catch (_) {
+      // Ignore logout API errors
+    }
     await StorageService.clearAuth();
     emit(AuthUnauthenticated());
   }

@@ -8,6 +8,10 @@ import 'core/config/app_router.dart';
 import 'core/services/api_service.dart';
 import 'core/services/storage_service.dart';
 import 'presentation/bloc/auth/auth_bloc.dart';
+import 'presentation/bloc/events/events_bloc.dart';
+import 'presentation/bloc/events/events_event.dart';
+import 'presentation/bloc/listings/listings_bloc.dart';
+import 'presentation/bloc/bookings/bookings_bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,10 +33,23 @@ class MahamExhboApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final apiService = ApiService();
+
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => AuthBloc(apiService: ApiService())..add(AuthCheckRequested()),
+          create: (_) => AuthBloc(apiService: apiService)..add(AuthCheckRequested()),
+        ),
+        BlocProvider(
+          create: (_) => EventsBloc(apiService: apiService)
+            ..add(const FeaturedEventsFetchRequested())
+            ..add(const EventsFetchRequested()),
+        ),
+        BlocProvider(
+          create: (_) => ListingsBloc(apiService: apiService),
+        ),
+        BlocProvider(
+          create: (_) => BookingsBloc(apiService: apiService),
         ),
       ],
       child: MaterialApp.router(

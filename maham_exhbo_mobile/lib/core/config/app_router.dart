@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../presentation/pages/onboarding/onboarding_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
+import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/events/events_page.dart';
 import '../../presentation/pages/events/event_details_page.dart';
 import '../../presentation/pages/listings/listing_details_page.dart';
+import '../../presentation/pages/listings/zone_listings_page.dart';
 import '../../presentation/pages/bookings/my_bookings_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
+import '../../presentation/pages/investor/investor_dashboard_page.dart';
+import '../../presentation/pages/investor/investor_listings_page.dart';
+import '../../presentation/pages/investor/investor_earnings_page.dart';
+import '../../presentation/pages/admin/admin_dashboard_page.dart';
+import '../../presentation/pages/admin/admin_users_page.dart';
+import '../../presentation/pages/admin/admin_events_page.dart';
+import '../../presentation/pages/admin/admin_bookings_page.dart';
+import '../../presentation/pages/admin/admin_listings_page.dart';
+import '../../presentation/pages/admin/admin_audit_logs_page.dart';
+import '../../presentation/pages/admin/admin_reports_page.dart';
+import '../../presentation/pages/admin/admin_permits_page.dart';
+import '../services/storage_service.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -16,8 +31,33 @@ class AppRouter {
 
   static final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/home',
+    initialLocation: '/onboarding',
+    redirect: (context, state) async {
+      final onboardingCompleted = StorageService.getBool('onboarding_completed') ?? false;
+      final isOnboarding = state.matchedLocation == '/onboarding';
+      final isAuth = state.matchedLocation == '/login' ||
+                     state.matchedLocation.startsWith('/register') ||
+                     state.matchedLocation == '/forgot-password';
+
+      // If onboarding not completed and not on onboarding page, redirect to onboarding
+      if (!onboardingCompleted && !isOnboarding) {
+        return '/onboarding';
+      }
+
+      // If onboarding completed and on onboarding page, redirect to login
+      if (onboardingCompleted && isOnboarding) {
+        return '/login';
+      }
+
+      return null;
+    },
     routes: [
+      // Onboarding Route
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingPage(),
+      ),
+
       // Auth Routes
       GoRoute(
         path: '/login',
@@ -25,7 +65,13 @@ class AppRouter {
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterPage(),
+        builder: (context, state) => RegisterPage(
+          initialRole: state.uri.queryParameters['role'],
+        ),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordPage(),
       ),
 
       // Shell Route for Bottom Navigation
@@ -60,12 +106,68 @@ class AppRouter {
         ],
       ),
 
+      // Zone Listings (outside shell)
+      GoRoute(
+        path: '/zone/:id/listings',
+        builder: (context, state) => ZoneListingsPage(
+          zoneId: state.pathParameters['id']!,
+        ),
+      ),
+
       // Listing Details (outside shell)
       GoRoute(
         path: '/listing/:id',
         builder: (context, state) => ListingDetailsPage(
           listingId: state.pathParameters['id']!,
         ),
+      ),
+
+      // Investor Dashboard Routes
+      GoRoute(
+        path: '/investor',
+        builder: (context, state) => const InvestorDashboardPage(),
+      ),
+      GoRoute(
+        path: '/investor/listings',
+        builder: (context, state) => const InvestorListingsPage(),
+      ),
+      GoRoute(
+        path: '/investor/earnings',
+        builder: (context, state) => const InvestorEarningsPage(),
+      ),
+
+      // Admin Dashboard Routes
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminDashboardPage(),
+      ),
+      GoRoute(
+        path: '/admin/users',
+        builder: (context, state) => const AdminUsersPage(),
+      ),
+      GoRoute(
+        path: '/admin/events',
+        builder: (context, state) => const AdminEventsPage(),
+      ),
+      GoRoute(
+        path: '/admin/bookings',
+        builder: (context, state) => const AdminBookingsPage(),
+      ),
+      GoRoute(
+        path: '/admin/listings',
+        builder: (context, state) => const AdminListingsPage(),
+      ),
+      GoRoute(
+        path: '/admin/audit-logs',
+        builder: (context, state) => const AdminAuditLogsPage(),
+      ),
+      GoRoute(
+        path: '/admin/reports',
+        builder: (context, state) => const AdminReportsPage(),
+      ),
+      GoRoute(
+        path: '/admin/permits',
+        builder: (context, state) => const AdminPermitsPage(),
       ),
     ],
   );

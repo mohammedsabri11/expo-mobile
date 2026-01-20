@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: maham_exhbo_postgres
+    environment:
+      POSTGRES_USER: maham_user
+      POSTGRES_PASSWORD: maham_secure_pass_2024
+      POSTGRES_DB: maham_exhbo_db
+    ports:
+      - "5433:5432"  # Using port 5433 to avoid conflict with existing PostgreSQL
+    volumes:
+      - maham_postgres_data:/var/lib/postgresql/data
+      # Note: schema.sql is for documentation only. Sequelize creates tables automatically.
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maham_user -d maham_exhbo_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  maham_postgres_data:

@@ -17,7 +17,16 @@
       "Bash(docker-compose:*)",
       "Bash(timeout:*)",
       "Bash(ping:*)",
-      "Bash(flutter devices:*)"
+      "Bash(flutter devices:*)",
+      "Bash(npm start)",
+      "Bash(powershell -Command:*)",
+      "Bash(netstat:*)",
+      "Bash(taskkill:*)",
+      "Bash(cmd //c \"taskkill /PID 197436 /F\")",
+      "Bash(start ms-settings:developers)",
+      "Bash(npm run db:reset:*)",
+      "Bash(npm run dev:*)",
+      "Bash(dart compile kernel:*)"
     ]
   }
 }

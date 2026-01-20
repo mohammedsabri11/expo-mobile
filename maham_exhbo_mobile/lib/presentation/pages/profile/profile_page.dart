@@ -83,6 +83,13 @@ class ProfilePage extends StatelessWidget {
           // Menu Items
           _MenuItem(icon: Icons.person_outline, title: 'تعديل الملف الشخصي', onTap: () {}),
           _MenuItem(icon: Icons.bookmark_outline, title: 'حجوزاتي', onTap: () => context.go('/bookings')),
+          if (user['role'] == 'investor')
+            _MenuItem(
+              icon: Icons.dashboard,
+              title: 'لوحة تحكم المستثمر',
+              onTap: () => context.push('/investor'),
+              color: AppColors.primary,
+            ),
           _MenuItem(icon: Icons.notifications_outlined, title: 'الإشعارات', onTap: () {}),
           _MenuItem(icon: Icons.language, title: 'اللغة', onTap: () {}),
           _MenuItem(icon: Icons.help_outline, title: 'المساعدة والدعم', onTap: () {}),
